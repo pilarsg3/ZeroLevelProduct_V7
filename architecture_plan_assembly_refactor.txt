@@ -1,0 +1,141 @@
+# Architecture: Boolean Ops vs cq.Assembly for SMR Parametric CAD
+
+## Context
+
+ZeroLevelProduct is a parametric CAD framework for pool-type SFRs, inspired by Paramak (fusion-energy/paramak). The tool must support:
+- Parametric geometry (components sized and positioned from parameters)
+- Spatial relationships between components (IHX/pumps seated in top plate holes, diagrid+core co-axial, etc.)
+- Potential downstream export to neutronics codes (OpenMC/Serpent via DAGMC)
+
+The core architectural question: **boolean CSG between components, or cq.Assembly hierarchy?**
+
+---
+
+## What Paramak does (the reference)
+
+Paramak uses a **hybrid approach**:
+- **Inside each component:** pure CSG (union/cut/intersect) to build the solid geometry
+- **Between components:** `cq.Assembly` container — components stay as separate solids, never boolean-merged with each other
+- **Positioning:** parametric constraints encoded in component parameters, not runtime boolean cuts
+- **Neutronics:** components stay separate so material regions are preserved for DAGMC/OpenMC export
+
+---
+
+## Boolean operations: pros and cons in this context
+
+### Pros of boolean ops between components
+
+| Pro | Detail |
+|---|---|
+| Watertight geometry | Merged solids have no gaps — required for some meshing tools and FEA |
+| Simple intersection queries | Easy to check if two parts physically overlap |
+| Single-solid simplicity | One object to pass around, rotate, export |
+
+### Cons of boolean ops between components
+
+| Con | Detail |
+|---|---|
+| **Destroys material regions** | Once two components are unioned, you cannot separate fuel from steel from coolant — neutronics codes cannot assign materials |
+| **OCCT robustness** | Boolean ops on complex geometry (tube bundles, curved surfaces) frequently fail or produce degenerate faces in OpenCascade |
+| **Performance** | Sequential boolean cuts are O(n) slow; a tube bundle with 200 tubes takes minutes |
+| **Irreversible** | Once merged, geometry cannot be decomposed. Changing one component means rebuilding the entire boolean tree |
+| **Paramak explicitly avoids this** | Paramak's philosophy: design holes into components via parameters, not by cutting one component into another at runtime |
+
+### The key insight: parametric design eliminates the need for inter-component boolean ops
+
+Instead of:
+```
+top_plate.cut(ihx_geometry)   # boolean cut at assembly time
+```
+
+Design it parametrically:
+```
+create_top_plate(hole_groups=[{"r": ihx_r, "angles": [60, 180, 300]}])  # holes are parameters
+```
+
+The IHX geometry fits inside the pre-defined hole — no boolean operation needed between components.
+This is exactly what `create_top_plate()` already does with `hole_groups`.
+
+---
+
+## Recommended architecture (Paramak-aligned)
+
+### Three-tier structure
+
+```
+Tier 1 — Profiles (existing)
+    profile_built_in_2D_sketch.py
+    profile_from_straight_connections.py
+    → Returns: 2D cq.Sketch or Wire
+
+Tier 2 — Components (refactor target)
+    components_premade/components_premade_*.py
+    → Each create_*() returns: cq.Assembly
+      - Sub-parts as named children with colors
+      - Boolean ops happen INSIDE, before adding to Assembly
+      - Named faces exposed as constraint anchors for Tier 3
+
+Tier 3 — Reactor Assembly (new)
+    reactor_assembly.py
+    → Creates root cq.Assembly
+    → Adds component assemblies as named children
+    → Uses Assembly.constrain() + solve() for positioning
+    → Exports STEP (with hierarchy) and optionally DAGMC
+```
+
+### Rule: boolean ops INSIDE components, Assembly BETWEEN components
+
+```
+ALLOWED: diagrid_outer.cut(bore)         # internal to create_diagrid()
+AVOIDED: top_plate.cut(ihx_solid)        # inter-component boolean
+INSTEAD: create_top_plate(hole_groups=…) # parametric hole in top plate
+```
+
+---
+
+## Impact on existing components
+
+| Component | Internal boolean ops | Assembly children | Notes |
+|---|---|---|---|
+| `reactor_vessel` | Shell revolve + head cuts | vessel_body, top_plate | top_plate already returned as tuple |
+| `reactor_top_plate` | Plate extrude + hole cuts | plate_body | holes are parametric — no inter-component bool needed |
+| `ihx` | Shell cuts for nozzles/tubes | shell, tube_bundle, central_pipe, riser | natural multi-body — biggest win |
+| `reactor_core` | None | core_body | single solid, trivial assembly |
+| `diagrid` | Cavity cut + boss union + bore cuts | shell, bosses | internal bools already correct |
+| `strongback` | Revolve + bore cuts | strongback_body | single solid |
+| `primary_pump` | Barrel + nozzle union/cut | barrel, nozzle_right, nozzle_left, flange | natural multi-body |
+| `above_core_structure` | Three-body union + flow holes | lower_shell, closing_plate, upper_cyl | natural multi-body |
+
+---
+
+## Handling downstream code (build_3D_solid.py, assemble.py)
+
+`build_3D_solid.py` currently calls `build_premade_component()` and expects a `cq.Workplane`. Two options:
+
+**Option A (safest):** The `_build_*()` wrappers in `__init__.py` return `cq.Assembly` directly. Update `build_3D_solid.py` to detect `isinstance(obj, cq.Assembly)` and extract `.toCompound()` only when a boolean op is needed. Positioning (`rotate`, `move`) works on the Assembly directly via its `loc` parameter.
+
+**Option B (minimal change):** Keep `_build_*()` returning `cq.Workplane` for now (via `.toCompound()`), and add a separate `build_premade_assembly()` entry point that returns the full `cq.Assembly`. The Tier-3 reactor file uses this new entry point; the old pipeline is untouched.
+
+**Recommendation: Option B** — lower risk, no changes to existing working code, adds the Assembly path as a new capability.
+
+---
+
+## Implementation order
+
+1. Refactor `create_ihx()` → `cq.Assembly` (most benefit, already multi-body)
+2. Refactor `create_primary_pump()` → `cq.Assembly` (barrel + nozzles natural separation)
+3. Refactor `create_reactor_vessel()` → `cq.Assembly` (unify vessel + top_plate tuple)
+4. Refactor `create_above_core_structure()` → `cq.Assembly`
+5. Refactor `create_diagrid()` → `cq.Assembly`
+6. Add `build_premade_assembly()` to `__init__.py` (new entry point, old one untouched)
+7. Write `reactor_assembly.py` — Tier-3 constraint wiring + solve
+
+---
+
+## Verification
+
+For each refactored component:
+- `assy.toCompound().Volume()` matches original `solid.val().Volume()`
+- `show(assy)` in ocp_vscode renders named, colored sub-parts
+- Existing pipeline (`build_3D_solid.py`) still works via old `_build_*()` wrappers
+- Final `reactor.solve()` converges and `reactor.save("reactor.step")` produces valid STEP
