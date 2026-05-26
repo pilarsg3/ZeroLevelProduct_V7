@@ -117,7 +117,7 @@ def create_primary_pump(
     flange_depth:   float,
     z_bottom:       float = 0.0,
     flange_z_top:   float | None = None,
-) -> cq.Workplane:
+) -> cq.Assembly:
 
     if flange_z_top is None:
         flange_z_top = barrel_height - 0.5
@@ -191,7 +191,10 @@ def create_primary_pump(
     nozzle_left  = j_left_out.cut(j_left_in).clean()
     flange       = flange.cut(flange_bore_cutter).clean()
 
-    return barrel.union(nozzle_right).union(nozzle_left).union(flange).clean()
+    result = barrel.union(nozzle_right).union(nozzle_left).union(flange).clean()
+    assy = cq.Assembly()
+    assy.add(result, name="pump")
+    return assy
 
 
 # ──────────────────────────────────────────────────────────────────────

@@ -43,7 +43,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import cadquery as cq
 
 
-def create_ihx(spec: Dict[str, Any]) -> cq.Workplane:
+def create_ihx(spec: Dict[str, Any]) -> cq.Assembly:
     """
     Build a simple shell-and-tube IHX. All lengths in mm.
 

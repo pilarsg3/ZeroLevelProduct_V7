@@ -49,7 +49,8 @@ def _build_reactor_top_plate(obj: dict[str, Any]) -> cq.Workplane:
 
 
 def _build_ihx(obj: dict[str, Any]) -> cq.Workplane:
-    return create_ihx(obj)
+    assy = create_ihx(obj)
+    return cq.Workplane().newObject([assy.toCompound()])
 
 
 def _build_reactor_core(obj: dict[str, Any]) -> cq.Workplane:
@@ -81,7 +82,7 @@ def _build_strongback(obj: dict[str, Any]) -> cq.Workplane:
 
 
 def _build_primary_pump(obj: dict[str, Any]) -> cq.Workplane:
-    return create_primary_pump(
+    assy = create_primary_pump(
         barrel_radius  = obj["barrel_radius"],
         barrel_wall_t  = obj["barrel_wall_t"],
         barrel_height  = obj["barrel_height"],
@@ -98,6 +99,7 @@ def _build_primary_pump(obj: dict[str, Any]) -> cq.Workplane:
         z_bottom       = obj.get("z_bottom",     0.0),
         flange_z_top   = obj.get("flange_z_top", None),
     )
+    return cq.Workplane().newObject([assy.toCompound()])
 
 
 def _build_diagrid(obj: dict[str, Any]) -> cq.Workplane:
