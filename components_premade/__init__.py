@@ -26,7 +26,7 @@ from .components_premade_above_core_structure import create_above_core_structure
 
 
 def _build_reactor_vessel(obj: dict[str, Any]) -> cq.Workplane:
-    assy = create_reactor_vessel(
+    return create_reactor_vessel(
         inner_d            = obj["inner_d"],
         wall_t             = obj["wall_t"],
         straight_h         = cast(float, obj.get("straight_h") or obj.get("height")),
@@ -35,36 +35,32 @@ def _build_reactor_vessel(obj: dict[str, Any]) -> cq.Workplane:
         top_head_type      = obj.get("top_head_type"),
         top_head_params    = obj.get("top_head_params"),
     )
-    return cq.Workplane().newObject([assy.toCompound()])
 
 
 def _build_reactor_top_plate(obj: dict[str, Any]) -> cq.Workplane:
-    assy = create_top_plate(
+    return create_top_plate(
         plate_outer_d   = obj["outer_d"],
         plate_thickness = obj["thickness"],
         center_coords   = (0.0, 0.0, obj["z_bottom"] + obj["thickness"] / 2.0),
         hole_groups     = obj.get("hole_groups"),
     )
-    return cq.Workplane().newObject([assy.toCompound()])
 
 
 def _build_ihx(obj: dict[str, Any]) -> cq.Workplane:
-    assy = create_ihx(obj)
-    return cq.Workplane().newObject([assy.toCompound()])
+    return create_ihx(obj)
 
 
 def _build_reactor_core(obj: dict[str, Any]) -> cq.Workplane:
-    assy = create_reactor_core(
+    return create_reactor_core(
         radius   = obj["radius"],
         height   = obj["height"],
         z_bottom = obj.get("z_bottom", 0.0),
         n_sides  = obj.get("n_sides"),
     )
-    return cq.Workplane().newObject([assy.toCompound()])
 
 
 def _build_strongback(obj: dict[str, Any]) -> cq.Workplane:
-    assy = create_strongback(
+    return create_strongback(
         total_height            = obj["total_height"],
         flange_radius           = obj["flange_radius"],
         skirt_outer_radius      = obj["skirt_outer_radius"],
@@ -78,11 +74,10 @@ def _build_strongback(obj: dict[str, Any]) -> cq.Workplane:
         z_bottom                = obj.get("z_bottom", 0.0),
         profile_pts             = obj.get("profile_pts"),
     )
-    return cq.Workplane().newObject([assy.toCompound()])
 
 
 def _build_primary_pump(obj: dict[str, Any]) -> cq.Workplane:
-    assy = create_primary_pump(
+    return create_primary_pump(
         barrel_radius  = obj["barrel_radius"],
         barrel_wall_t  = obj["barrel_wall_t"],
         barrel_height  = obj["barrel_height"],
@@ -99,11 +94,10 @@ def _build_primary_pump(obj: dict[str, Any]) -> cq.Workplane:
         z_bottom       = obj.get("z_bottom",     0.0),
         flange_z_top   = obj.get("flange_z_top", None),
     )
-    return cq.Workplane().newObject([assy.toCompound()])
 
 
 def _build_diagrid(obj: dict[str, Any]) -> cq.Workplane:
-    assy = create_diagrid(
+    return create_diagrid(
         diameter                = obj["diameter"],
         thickness               = obj["thickness"],
         z_bottom                = obj.get("z_bottom", 0.0),
@@ -119,11 +113,10 @@ def _build_diagrid(obj: dict[str, Any]) -> cq.Workplane:
         nozzle_r_boss           = obj.get("nozzle_r_boss",      0.301),
         nozzle_boss_height      = obj.get("nozzle_boss_height", 0.0775),
     )
-    return cq.Workplane().newObject([assy.toCompound()])
 
 
 def _build_above_core_structure(obj: dict[str, Any]) -> cq.Workplane:
-    assy = create_above_core_structure(
+    return create_above_core_structure(
         top_cyl_outer_r      = obj["top_cyl_outer_r"],
         top_cyl_height       = obj["top_cyl_height"],
         neck_outer_r         = obj["neck_outer_r"],
@@ -141,7 +134,6 @@ def _build_above_core_structure(obj: dict[str, Any]) -> cq.Workplane:
         bottom_holes         = obj.get("bottom_holes"),
         z_bottom             = obj.get("z_bottom", 0.0),
     )
-    return cq.Workplane().newObject([assy.toCompound()])
 
 
 PREMADE_BUILDERS: dict[str, Any] = {
@@ -166,13 +158,7 @@ def build_premade_component(obj: dict[str, Any]) -> cq.Workplane:
     return PREMADE_BUILDERS[obj_type](obj)
 
 
-def _wrap_as_assy(wp: cq.Workplane, name: str, color: cq.Color) -> cq.Assembly:
-    a: cq.Assembly = cq.Assembly()
-    a.add(wp, name=name, color=color)
-    return a
-
-
-def _assy_reactor_vessel(obj: dict[str, Any]) -> cq.Assembly:
+def _assy_reactor_vessel(obj: dict[str, Any]) -> cq.Workplane:
     return create_reactor_vessel(
         inner_d               = obj["inner_d"],
         wall_t                = obj["wall_t"],
@@ -186,7 +172,7 @@ def _assy_reactor_vessel(obj: dict[str, Any]) -> cq.Assembly:
     )
 
 
-def _assy_reactor_top_plate(obj: dict[str, Any]) -> cq.Assembly:
+def _assy_reactor_top_plate(obj: dict[str, Any]) -> cq.Workplane:
     return create_top_plate(
         plate_outer_d   = obj["outer_d"],
         plate_thickness = obj["thickness"],
@@ -195,7 +181,7 @@ def _assy_reactor_top_plate(obj: dict[str, Any]) -> cq.Assembly:
     )
 
 
-def _assy_reactor_core(obj: dict[str, Any]) -> cq.Assembly:
+def _assy_reactor_core(obj: dict[str, Any]) -> cq.Workplane:
     return create_reactor_core(
         radius   = obj["radius"],
         height   = obj["height"],
@@ -204,7 +190,7 @@ def _assy_reactor_core(obj: dict[str, Any]) -> cq.Assembly:
     )
 
 
-def _assy_strongback(obj: dict[str, Any]) -> cq.Assembly:
+def _assy_strongback(obj: dict[str, Any]) -> cq.Workplane:
     return create_strongback(
         total_height           = obj["total_height"],
         flange_radius          = obj["flange_radius"],
@@ -221,7 +207,7 @@ def _assy_strongback(obj: dict[str, Any]) -> cq.Assembly:
     )
 
 
-def _assy_primary_pump(obj: dict[str, Any]) -> cq.Assembly:
+def _assy_primary_pump(obj: dict[str, Any]) -> cq.Workplane:
     return create_primary_pump(
         barrel_radius  = obj["barrel_radius"],
         barrel_wall_t  = obj["barrel_wall_t"],
@@ -241,7 +227,7 @@ def _assy_primary_pump(obj: dict[str, Any]) -> cq.Assembly:
     )
 
 
-def _assy_diagrid(obj: dict[str, Any]) -> cq.Assembly:
+def _assy_diagrid(obj: dict[str, Any]) -> cq.Workplane:
     return create_diagrid(
         diameter               = obj["diameter"],
         thickness              = obj["thickness"],
@@ -260,7 +246,7 @@ def _assy_diagrid(obj: dict[str, Any]) -> cq.Assembly:
     )
 
 
-def _assy_above_core_structure(obj: dict[str, Any]) -> cq.Assembly:
+def _assy_above_core_structure(obj: dict[str, Any]) -> cq.Workplane:
     return create_above_core_structure(
         top_cyl_outer_r      = obj["top_cyl_outer_r"],
         top_cyl_height       = obj["top_cyl_height"],
@@ -295,12 +281,12 @@ _ASSEMBLY_BUILDERS: dict[str, Any] = {
 }
 
 
-def build_premade_assembly(obj: dict[str, Any]) -> cq.Assembly:
+def build_premade_assembly(obj: dict[str, Any]) -> cq.Workplane:
     """
-    Return a full cq.Assembly (named, colored sub-parts) for a premade component.
+    Return a cq.Workplane for a premade component.
 
     This is the Tier-3 entry point used by reactor_assembly.py.
-    The old build_premade_component() path (returns cq.Workplane) is untouched.
+    The build_premade_component() path is identical in behaviour.
     """
     obj_type = obj.get("obj_type", "")
     if obj_type not in _ASSEMBLY_BUILDERS:

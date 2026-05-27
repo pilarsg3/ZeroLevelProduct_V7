@@ -38,7 +38,7 @@ def create_diagrid(
     nozzle_r_bore:          float = 0.230,
     nozzle_r_boss:          float = 0.301,
     nozzle_boss_height:     float = 0.0775,
-) -> cq.Assembly:
+) -> cq.Workplane:
 
     # Legacy support
     if wall_t is not None:
@@ -170,18 +170,10 @@ def create_diagrid(
             boss_solids.append(boss.clean())
 
     # ── Assemble ──────────────────────────────────────────────────────────
-    assy = cq.Assembly()
-    assy.add(shell.clean(), name="shell", color=cq.Color(0.45, 0.58, 0.72))
-    if boss_solids:
-        bosses_compound = cq.Compound.makeCompound(
-            [b.val() for b in boss_solids]
-        )
-        assy.add(
-            cq.Workplane().newObject([bosses_compound]),
-            name="bosses",
-            color=cq.Color(0.75, 0.50, 0.25),
-        )
-    return assy
+    result = shell.clean()
+    for b in boss_solids:
+        result = result.union(b)
+    return result.clean()
 
 
 if __name__ == "__main__":

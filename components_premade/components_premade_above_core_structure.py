@@ -98,9 +98,9 @@ def create_above_core_structure(
     # ── Global position ───────────────────────────────────────────────────
     z_bottom: float = 0.0,
 
-) -> cq.Assembly:
+) -> cq.Workplane:
     """
-    Build the above-core structure as an Assembly of three solids:
+    Build the above-core structure as a fused Workplane of three solids:
 
       1. ``lower_shell``   [0 → z4] — bottom ring + cone + collar + neck.
       2. ``closing_plate`` [z4 - closing_plate_height → z4]
@@ -258,11 +258,7 @@ def create_above_core_structure(
         upper_solid   = upper_solid.translate((0, 0, z_bottom))
 
     # ── 7. Assemble ───────────────────────────────────────────────────────
-    assy = cq.Assembly()
-    assy.add(lower_solid,   name="lower_shell",   color=cq.Color(0.60, 0.65, 0.70))
-    assy.add(closing_plate, name="closing_plate",  color=cq.Color(0.50, 0.55, 0.60))
-    assy.add(upper_solid,   name="upper_cyl",      color=cq.Color(0.40, 0.50, 0.65))
-    return assy
+    return lower_solid.union(closing_plate).union(upper_solid).clean()
 
 
 if __name__ == "__main__":

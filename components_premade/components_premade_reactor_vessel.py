@@ -34,7 +34,7 @@ from typing import Any
 
 import cadquery as cq
 
-from .components_premade_top_plate import create_top_plate
+from components_premade.components_premade_top_plate import create_top_plate
 
 
 # ---------------------------------------------------------------------------
@@ -179,7 +179,7 @@ def create_reactor_vessel(
     top_head_params:    dict | None = None,
     top_plate_thickness:   float | None = None,
     top_plate_hole_groups: list[dict[str, Any]] | None = None,
-) -> cq.Assembly:
+) -> cq.Workplane:
     """
     Build a reactor vessel with optional head geometries and top plate.
 
@@ -345,11 +345,9 @@ def create_reactor_vessel(
     # ------------------------------------------------------------------ #
     # 4.  Assemble                                                         #
     # ------------------------------------------------------------------ #
-    assy = cq.Assembly()
-    assy.add(vessel, name="vessel_body", color=cq.Color(0.45, 0.60, 0.75))
     if top_plate is not None:
-        assy.add(top_plate, name="top_plate")
-    return assy
+        return vessel.union(top_plate).clean()
+    return vessel
 
 
 # ---------------------------------------------------------------------------

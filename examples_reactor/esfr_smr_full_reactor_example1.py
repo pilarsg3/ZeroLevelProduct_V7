@@ -230,7 +230,7 @@ for d in user_dicts:
     d.setdefault("operation", "primitive")
 
 #resolved = resolve(user_dicts)
-show(assemble_objects(user_dicts, export_path="output/example_0525_from_user_assembly_with_validation_and_components_names_with_ihx_together_reversed_with_acs_V7.step"))
+show(assemble_objects(user_dicts, export_path="output/example_0527_V7_from_user_assembly_with_validation_and_components_names_with_ihx_together_reversed_with_acs.step"))
 
 
 

@@ -76,7 +76,7 @@ def create_strongback(
 
     # ── Advanced override ─────────────────────────────────────────────────
     profile_pts: list[tuple[float, float]] | None = None,
-) -> cq.Assembly:
+) -> cq.Workplane:
     """
     Build the strongback by revolving a half-section profile 360° around Z,
     then cutting the central bore and the small bolt/instrument holes.
@@ -159,9 +159,7 @@ def create_strongback(
     if z_bottom != 0.0:
         solid = solid.translate((0, 0, z_bottom))
 
-    assy = cq.Assembly()
-    assy.add(solid, name="strongback_body", color=cq.Color(0.55, 0.60, 0.65))
-    return assy
+    return solid
 
 
 if __name__ == "__main__":

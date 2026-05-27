@@ -22,7 +22,7 @@ def create_reactor_core(
     height: float,
     z_bottom: float = 0.0,
     n_sides: int | None = None,
-) -> cq.Assembly:
+) -> cq.Workplane:
     """
     Build a reactor core solid (cylinder or regular polygon prism).
 
@@ -49,9 +49,7 @@ def create_reactor_core(
         solid = cq.Workplane("XY").circle(radius).extrude(height)
 
     solid = solid.translate((0, 0, z_bottom))
-    assy = cq.Assembly()
-    assy.add(solid, name="core_body", color=cq.Color(0.70, 0.75, 0.55))
-    return assy
+    return solid
 
 
 # ---------------------------------------------------------------------------

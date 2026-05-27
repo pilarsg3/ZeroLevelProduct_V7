@@ -115,7 +115,7 @@ def create_top_plate(
     center_coords:     Tuple[float, float, float] | None = None,
     center_coords_pol: Tuple[float, float, float] | None = None,
     rotation_angles:   Tuple[float, float, float] = (0.0, 0.0, 0.0),
-) -> cq.Assembly:
+) -> cq.Workplane:
     """
     Build a flat circular plate with punched-through holes.
 
@@ -210,9 +210,7 @@ def create_top_plate(
     if center_coords is not None:
         plate_solid = move_center_to(plate_solid, center_coords)
 
-    assy = cq.Assembly()
-    assy.add(plate_solid, name="plate_body", color=cq.Color(0.35, 0.50, 0.65))
-    return assy
+    return plate_solid
 
 
 # ---------------------------------------------------------------------------
